@@ -229,6 +229,162 @@ button {
   line-height: 1.6;
 }
 
+/* MONTHS & HISTORY */
+.month-card {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+}
+
+.month-card > div { flex: 1; }
+
+.saved-note {
+  font-size: 12px;
+  color: #6c8f5e;
+  margin: 8px 0 0;
+}
+
+.history-item {
+  border: 1px solid #e8e3ef;
+  border-radius: 12px;
+  padding: 13px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.history-item.current {
+  border: 2px solid #a18acb;
+  background: #faf8ff;
+}
+
+.history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: bold;
+  padding: 4px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.pill.ok { background: #e3f4e0; color: #3f7a34; }
+.pill.over { background: #f8e5e8; color: #b54e60; }
+.pill.progress { background: #eee8f7; color: #66528e; }
+
+.history-numbers {
+  color: #6b6580;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.history-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.small-btn {
+  flex: 1;
+  padding: 9px;
+  font-size: 13px;
+  background: #eee8f7;
+  color: #66528e;
+}
+
+.small-btn.danger {
+  background: #f8e5e8;
+  color: #b54e60;
+}
+
+.backup-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.backup-row .small-btn {
+  text-align: center;
+  margin: 0;
+  display: block;
+  cursor: pointer;
+  border-radius: 9px;
+  font-weight: bold;
+}
+
+/* CELEBRATION STICKER */
+#confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.sticker-pop {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  z-index: 1000;
+  pointer-events: none;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0) rotate(-20deg);
+  transition: transform .45s cubic-bezier(.2, 1.6, .4, 1), opacity .3s;
+}
+
+.sticker-pop.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1) rotate(-5deg);
+}
+
+.sticker-pop img {
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .3));
+}
+
+.default-sticker {
+  font-size: 110px;
+  line-height: 1;
+}
+
+.sticker-pop.over.show {
+  animation: shake .5s .45s;
+}
+
+.sticker-pop.over .msg {
+  color: #b54e60;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-5deg); }
+  20% { transform: translate(-56%, -50%) rotate(-9deg); }
+  40% { transform: translate(-44%, -50%) rotate(-1deg); }
+  60% { transform: translate(-54%, -50%) rotate(-8deg); }
+  80% { transform: translate(-46%, -50%) rotate(-2deg); }
+}
+
+.sticker-pop .msg {
+  display: inline-block;
+  background: white;
+  color: #66528e;
+  padding: 9px 16px;
+  border-radius: 20px;
+  margin-top: 10px;
+  font-weight: bold;
+  font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px #00000026;
+}
+
 @media(max-width: 480px) {
   body { padding: 11px; }
   .card { padding: 15px; }
@@ -245,12 +401,29 @@ button {
 </head>
 
 <body>
+<canvas id="confetti"></canvas>
+<div class="sticker-pop" id="stickerPop">
+  <div id="stickerPopArt"></div>
+  <div class="msg" id="stickerMsg"></div>
+</div>
+
 <div class="container">
 
 <header>
   <h1>💰 Monthly Budget Calculator</h1>
   <p>Plan your expenses. Manage your money wisely.</p>
 </header>
+
+<!-- MONTH PICKER -->
+<div class="card income">
+  <div class="month-card">
+    <div>
+      <label for="month">📅 Budget Month</label>
+      <input type="month" id="month">
+    </div>
+  </div>
+  <p class="saved-note" id="saveNote">✓ Saved automatically on this device</p>
+</div>
 
 <!-- MONTHLY INCOME -->
 <div class="card income">
@@ -305,6 +478,28 @@ button {
     Actual percentages are calculated based on your total
     monthly income. Savings are counted as allocated money.
   </p>
+</div>
+
+<!-- PREVIOUS MONTHS -->
+<div class="card">
+  <h2>📚 Saved Months</h2>
+  <div id="history"></div>
+
+  <p class="note">
+    Months are saved in this browser on this device. Use a
+    backup to move them to another phone or browser.
+  </p>
+
+  <div class="backup-row">
+    <button class="small-btn" onclick="exportBackup()">
+      ⬇️ Download Backup
+    </button>
+    <label class="small-btn" for="backupInput">
+      ⬆️ Restore Backup
+    </label>
+    <input type="file" id="backupInput"
+      accept="application/json,.json" hidden>
+  </div>
 </div>
 
 <button class="reset-btn" onclick="resetCalculator()">
@@ -413,7 +608,7 @@ categories.forEach(cat => {
 
 // ADD CUSTOM EXPENSE UNDER A FIXED CATEGORY
 
-function addExpense(categoryId) {
+function addExpense(categoryId, title = "", amount = "", fromLoad = false) {
 
   const list = document.getElementById(
     categoryId + "-items"
@@ -458,9 +653,13 @@ function addExpense(categoryId) {
   row.querySelector(".expense-title")
     .addEventListener("input", calculate);
 
-  row.querySelector(".expense-amount").focus();
+  row.querySelector(".expense-title").value = title;
+  row.querySelector(".expense-amount").value = amount;
 
-  calculate();
+  if (!fromLoad) {
+    row.querySelector(".expense-amount").focus();
+    calculate();
+  }
 }
 
 // DELETE INDIVIDUAL EXPENSE
@@ -606,6 +805,24 @@ function calculate() {
       "✓ You still have money remaining!";
   }
 
+  // CELEBRATION CHECK
+
+  const allWithin = analysis.every(
+    item => Math.round(item.subtotal * 100) <=
+            Math.round(income * item.target)
+  );
+
+  // "within", "over", or "none" (nothing to judge yet)
+  let budgetState = "none";
+
+  if (income > 0 && total > 0) {
+    budgetState = balance >= 0 && allWithin ? "within" : "over";
+  }
+
+  scheduleCelebration(budgetState);
+
+  saveCurrentMonth();
+
   // BUDGET ANALYSIS
 
   const analysisElement =
@@ -622,7 +839,8 @@ function calculate() {
   )[0];
 
   const exceeded = analysis.filter(
-    item => item.actual > item.target
+    item => Math.round(item.subtotal * 100) >
+            Math.round(income * item.target)
   );
 
   analysisElement.innerHTML = `
@@ -654,6 +872,154 @@ function calculate() {
 
 }
 
+// CELEBRATION: CONFETTI + STICKER
+
+let lastState = "none";
+let celebrationTimer = null;
+let confettiFrame = null;
+let stickerTimer = null;
+let skipCelebration = false;
+
+// Stickers live in the same GitHub folder as this page:
+//   sticker.png       → within budget (with confetti)
+//   sticker-over.png  → over budget
+// If a file isn't there, an emoji is used instead.
+const STICKERS = {
+  within: {
+    file: "sticker.png",
+    emoji: "🥳",
+    message: "🎉 You're within budget!",
+    found: false
+  },
+  over: {
+    file: "sticker-over.png",
+    emoji: "😱",
+    message: "⚠️ Oops, you're over budget!",
+    found: false
+  }
+};
+
+Object.values(STICKERS).forEach(sticker => {
+  const test = new Image();
+  test.onload = () => { sticker.found = true; };
+  test.src = sticker.file;
+});
+
+// Wait until typing stops, then show a sticker only when the
+// budget changes state (not on every keystroke)
+function scheduleCelebration(state) {
+  clearTimeout(celebrationTimer);
+
+  // Don't react just to opening a saved month
+  if (skipCelebration) {
+    skipCelebration = false;
+    lastState = state;
+    return;
+  }
+
+  celebrationTimer = setTimeout(() => {
+    if (state !== lastState) {
+      if (state === "within") celebrate();
+      if (state === "over") showSticker("over");
+    }
+    lastState = state;
+  }, 900);
+}
+
+function celebrate() {
+  launchConfetti();
+  showSticker("within");
+}
+
+function showSticker(type) {
+  const pop = document.getElementById("stickerPop");
+  const art = document.getElementById("stickerPopArt");
+  const sticker = STICKERS[type];
+
+  art.innerHTML = sticker.found
+    ? `<img src="${sticker.file}" alt="My sticker">`
+    : `<div class="default-sticker">${sticker.emoji}</div>`;
+
+  document.getElementById("stickerMsg").textContent = sticker.message;
+
+  clearTimeout(stickerTimer);
+  pop.classList.remove("show", "over");
+  void pop.offsetWidth; // restart the pop animation
+  if (type === "over") pop.classList.add("over");
+  pop.classList.add("show");
+
+  stickerTimer = setTimeout(
+    () => pop.classList.remove("show"),
+    2800
+  );
+}
+
+function launchConfetti() {
+  if (window.matchMedia &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const colors = [
+    "#66528e", "#a18acb", "#f7c948",
+    "#ff8fab", "#5fd3b5", "#ffffff"
+  ];
+
+  const pieces = Array.from({ length: 170 }, () => ({
+    x: w / 2 + (Math.random() - 0.5) * 80,
+    y: h * 0.4,
+    vx: (Math.random() - 0.5) * 16,
+    vy: -6 - Math.random() * 14,
+    size: 6 + Math.random() * 6,
+    rot: Math.random() * Math.PI,
+    spin: (Math.random() - 0.5) * 0.3,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+
+  cancelAnimationFrame(confettiFrame);
+  const start = performance.now();
+
+  function frame(now) {
+    const t = now - start;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - 2500) / 1000);
+
+    pieces.forEach(p => {
+      p.vy += 0.35;
+      p.vx *= 0.99;
+      p.vy *= 0.99;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.spin;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size * 0.7, p.size, p.size * 1.4);
+      ctx.restore();
+    });
+
+    if (t < 3500) {
+      confettiFrame = requestAnimationFrame(frame);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+
+  confettiFrame = requestAnimationFrame(frame);
+}
+
 // INCOME LISTENER
 
 document.getElementById("income")
@@ -663,7 +1029,7 @@ document.getElementById("income")
 
 function resetCalculator() {
 
-  if (!confirm("Are you sure you want to clear all income and expenses?")) {
+  if (!confirm("Clear this month's income and expenses?")) {
     return;
   }
 
@@ -680,9 +1046,285 @@ function resetCalculator() {
   calculate();
 }
 
-// INITIAL CALCULATION
+// SAVED MONTHS
 
-calculate();
+const MONTHS_KEY = "budgetCalculatorMonths";
+const MONTH_FORMAT = /^\d{4}-\d{2}$/;
+const monthInput = document.getElementById("month");
+let isLoading = false;
+
+const EMPTY_LIST = `
+  <p class="empty-message">
+    No expenses added yet.
+  </p>
+`;
+
+function readMonths() {
+  try {
+    return JSON.parse(localStorage.getItem(MONTHS_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeMonths(months) {
+  try {
+    localStorage.setItem(MONTHS_KEY, JSON.stringify(months));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function thisMonthKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0");
+}
+
+function monthLabel(key) {
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-MY", {
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function collectData() {
+  const data = {
+    income: document.getElementById("income").value,
+    items: {}
+  };
+
+  categories.forEach(cat => {
+    data.items[cat.id] = [
+      ...document.querySelectorAll("#" + cat.id + "-items .expense-item")
+    ].map(row => ({
+      title: row.querySelector(".expense-title").value,
+      amount: row.querySelector(".expense-amount").value
+    }));
+  });
+
+  return data;
+}
+
+function hasContent(data) {
+  return data.income !== "" ||
+    Object.values(data.items).some(list => list.length > 0);
+}
+
+function saveCurrentMonth() {
+  if (isLoading) return;
+
+  const key = monthInput.value;
+  if (!MONTH_FORMAT.test(key)) return;
+
+  const months = readMonths();
+  const data = collectData();
+
+  if (hasContent(data)) months[key] = data;
+  else delete months[key];
+
+  const note = document.getElementById("saveNote");
+
+  if (!writeMonths(months)) {
+    note.textContent = "⚠️ Couldn't save. Your browser may be blocking storage.";
+  } else if (hasContent(data)) {
+    note.textContent = "✓ " + monthLabel(key) + " saved automatically on this device";
+  } else {
+    note.textContent = "Nothing entered for " + monthLabel(key) + " yet.";
+  }
+
+  renderHistory();
+}
+
+function loadMonth(key) {
+  isLoading = true;
+
+  const data = readMonths()[key] || { income: "", items: {} };
+
+  document.getElementById("income").value = data.income || "";
+
+  categories.forEach(cat => {
+    const list = document.getElementById(cat.id + "-items");
+    list.innerHTML = EMPTY_LIST;
+
+    ((data.items && data.items[cat.id]) || []).forEach(item =>
+      addExpense(cat.id, item.title || "", item.amount || "", true)
+    );
+  });
+
+  isLoading = false;
+  skipCelebration = true;
+  calculate();
+}
+
+function summarizeMonth(data) {
+  const income = Math.max(0, Number(data.income) || 0);
+  let total = 0;
+  let overCount = 0;
+
+  categories.forEach(cat => {
+    const subtotal = ((data.items && data.items[cat.id]) || [])
+      .reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
+
+    total += subtotal;
+
+    if (income > 0 &&
+        Math.round(subtotal * 100) > Math.round(income * cat.target)) {
+      overCount++;
+    }
+  });
+
+  return { income, total, balance: income - total, overCount };
+}
+
+function renderHistory() {
+  const months = readMonths();
+  const keys = Object.keys(months)
+    .filter(key => MONTH_FORMAT.test(key))
+    .sort()
+    .reverse();
+
+  const box = document.getElementById("history");
+
+  if (keys.length === 0) {
+    box.innerHTML = `<p class="empty-message">No saved months yet.</p>`;
+    return;
+  }
+
+  box.innerHTML = keys.map(key => {
+    const s = summarizeMonth(months[key]);
+    let pill;
+
+    if (s.income === 0) {
+      pill = `<span class="pill progress">No income yet</span>`;
+    } else if (s.balance < 0 || s.overCount > 0) {
+      const what = s.overCount > 0
+        ? s.overCount + " over budget"
+        : "Over income";
+      pill = `<span class="pill over">⚠️ ${what}</span>`;
+    } else if (s.total > 0) {
+      pill = `<span class="pill ok">✓ Within budget</span>`;
+    } else {
+      pill = `<span class="pill progress">No expenses yet</span>`;
+    }
+
+    const isCurrent = key === monthInput.value;
+
+    return `
+      <div class="history-item ${isCurrent ? "current" : ""}">
+        <div class="history-top">
+          <strong>${monthLabel(key)}${isCurrent ? " (open)" : ""}</strong>
+          ${pill}
+        </div>
+        <div class="history-numbers">
+          Income: ${formatRM(s.income)}<br>
+          Spent & saved: ${formatRM(s.total)}<br>
+          ${s.balance >= 0 ? "Left over" : "Deficit"}: ${formatRM(Math.abs(s.balance))}
+        </div>
+        <div class="history-actions">
+          <button class="small-btn" onclick="editMonth('${key}')">✏️ Open & Edit</button>
+          <button class="small-btn danger" onclick="deleteMonth('${key}')">🗑 Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function editMonth(key) {
+  monthInput.value = key;
+  loadMonth(key);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteMonth(key) {
+  if (!confirm("Delete " + monthLabel(key) + "? This can't be undone.")) {
+    return;
+  }
+
+  const months = readMonths();
+  delete months[key];
+  writeMonths(months);
+
+  if (key === monthInput.value) loadMonth(key);
+  else renderHistory();
+}
+
+monthInput.addEventListener("change", () => {
+  if (MONTH_FORMAT.test(monthInput.value)) {
+    loadMonth(monthInput.value);
+  }
+});
+
+// BACKUP: DOWNLOAD & RESTORE
+
+function exportBackup() {
+  const blob = new Blob(
+    [JSON.stringify({ app: "budget-calculator", version: 1, months: readMonths() }, null, 2)],
+    { type: "application/json" }
+  );
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "budget-backup-" + thisMonthKey() + ".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+document.getElementById("backupInput")
+  .addEventListener("change", event => {
+
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const note = document.getElementById("saveNote");
+
+      try {
+        const parsed = JSON.parse(reader.result);
+        const incoming = parsed.months || parsed;
+        const valid = {};
+
+        Object.keys(incoming).forEach(key => {
+          if (MONTH_FORMAT.test(key) && incoming[key] &&
+              typeof incoming[key] === "object") {
+            valid[key] = incoming[key];
+          }
+        });
+
+        const count = Object.keys(valid).length;
+
+        if (count === 0) {
+          note.textContent = "⚠️ That file has no saved months in it.";
+          return;
+        }
+
+        if (!confirm("Restore " + count + " month(s) from this backup? " +
+                     "Months with the same name will be replaced.")) {
+          return;
+        }
+
+        writeMonths({ ...readMonths(), ...valid });
+        loadMonth(monthInput.value);
+        note.textContent = "✓ Restored " + count + " month(s) from backup";
+      } catch (e) {
+        note.textContent = "⚠️ That doesn't look like a budget backup file.";
+      }
+    };
+
+    reader.readAsText(file);
+  });
+
+// START: OPEN THIS MONTH
+
+monthInput.value = thisMonthKey();
+loadMonth(monthInput.value);
 
 </script>
 </body>

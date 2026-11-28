@@ -881,28 +881,38 @@ let stickerTimer = null;
 let skipCelebration = false;
 
 // Stickers live in the same GitHub folder as this page:
-//   sticker.png       → within budget (with confetti)
-//   sticker-over.png  → over budget
+//   sticker       → within budget (with confetti)
+//   sticker-over  → over budget
+// Each can be .png, .jpg or .jpeg.
 // If a file isn't there, an emoji is used instead.
 const STICKERS = {
   within: {
-    file: "sticker.png",
+    name: "sticker",
+    file: null,
     emoji: "🥳",
     message: "🎉 You're within budget!",
-    found: false
   },
   over: {
-    file: "sticker-over.png",
+    name: "sticker-over",
+    file: null,
     emoji: "😱",
-    message: "⚠️ Oops, you're over budget!",
-    found: false
+    message: "⚠️ Oops, you're over budget!"
   }
 };
 
+const STICKER_TYPES = ["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"];
+
 Object.values(STICKERS).forEach(sticker => {
-  const test = new Image();
-  test.onload = () => { sticker.found = true; };
-  test.src = sticker.file;
+  // Try each file type until one loads
+  const tryNext = index => {
+    if (index >= STICKER_TYPES.length) return;
+    const path = sticker.name + "." + STICKER_TYPES[index];
+    const test = new Image();
+    test.onload = () => { sticker.file = path; };
+    test.onerror = () => tryNext(index + 1);
+    test.src = path;
+  };
+  tryNext(0);
 });
 
 // Wait until typing stops, then show a sticker only when the
@@ -936,7 +946,7 @@ function showSticker(type) {
   const art = document.getElementById("stickerPopArt");
   const sticker = STICKERS[type];
 
-  art.innerHTML = sticker.found
+  art.innerHTML = sticker.file
     ? `<img src="${sticker.file}" alt="My sticker">`
     : `<div class="default-sticker">${sticker.emoji}</div>`;
 

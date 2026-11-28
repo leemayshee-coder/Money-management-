@@ -648,7 +648,7 @@ function addExpense(categoryId, title = "", amount = "", fromLoad = false) {
   list.appendChild(row);
 
   row.querySelector(".expense-amount")
-    .addEventListener("input", calculate);
+    .addEventListener("input", amountChanged);
 
   row.querySelector(".expense-title")
     .addEventListener("input", calculate);
@@ -874,7 +874,7 @@ function calculate() {
 
 // CELEBRATION: CONFETTI + STICKER
 
-let lastState = "none";
+let wantSticker = false;
 let celebrationTimer = null;
 let confettiFrame = null;
 let stickerTimer = null;
@@ -915,24 +915,30 @@ Object.values(STICKERS).forEach(sticker => {
   tryNext(0);
 });
 
-// Wait until typing stops, then show a sticker only when the
-// budget changes state (not on every keystroke)
-function scheduleCelebration(state) {
-  clearTimeout(celebrationTimer);
+// Called when an amount or the income is typed in
+function amountChanged() {
+  wantSticker = true;
+  calculate();
+}
 
-  // Don't react just to opening a saved month
+// After you stop typing an amount, show the right sticker:
+// within budget → confetti + sticker, over → over sticker.
+// Editing a title or opening a saved month shows nothing.
+function scheduleCelebration(state) {
   if (skipCelebration) {
     skipCelebration = false;
-    lastState = state;
+    wantSticker = false;
+    clearTimeout(celebrationTimer);
     return;
   }
 
+  if (!wantSticker) return;
+  wantSticker = false;
+
+  clearTimeout(celebrationTimer);
   celebrationTimer = setTimeout(() => {
-    if (state !== lastState) {
-      if (state === "within") celebrate();
-      if (state === "over") showSticker("over");
-    }
-    lastState = state;
+    if (state === "within") celebrate();
+    if (state === "over") showSticker("over");
   }, 900);
 }
 
@@ -1033,7 +1039,7 @@ function launchConfetti() {
 // INCOME LISTENER
 
 document.getElementById("income")
-  .addEventListener("input", calculate);
+  .addEventListener("input", amountChanged);
 
 // RESET EVERYTHING
 

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Monthly Budget Tracker</title>
+<title>Monthly Budget Calculator</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -17,7 +17,10 @@ body {
   color: #343047;
 }
 
-.container { max-width: 750px; margin: auto; }
+.container {
+  max-width: 750px;
+  margin: auto;
+}
 
 header {
   background: #66528e;
@@ -52,25 +55,25 @@ label {
   margin-bottom: 6px;
 }
 
-input, select {
+input {
   width: 100%;
   padding: 11px;
   border: 1px solid #d9d2e6;
   border-radius: 9px;
   font-size: 15px;
   outline: none;
-  background: white;
-  color: #343047;
 }
 
-input:focus, select:focus { border-color: #8066b0; }
+input:focus { border-color: #8066b0; }
 
 .income {
   border: 2px solid #a18acb;
   background: #faf8ff;
 }
 
-.category { border-left: 5px solid #8066a8; }
+.category {
+  border-left: 5px solid #8066a8;
+}
 
 .category-heading {
   display: flex;
@@ -112,21 +115,10 @@ input:focus, select:focus { border-color: #8066b0; }
   background: #f8e5e8;
   color: #b54e60;
   font-size: 20px;
+  border-radius: 8px;
 }
 
-.empty-message {
-  font-size: 13px;
-  color: #999;
-  font-style: italic;
-  margin: 12px 0;
-}
-
-button {
-  border: none;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: bold;
-}
+.delete-btn:hover { background: #f3d3d9; }
 
 .add-btn {
   width: 100%;
@@ -138,6 +130,13 @@ button {
 }
 
 .add-btn:hover { background: #ddd3ee; }
+
+.empty-message {
+  font-size: 13px;
+  color: #999;
+  font-style: italic;
+  margin: 12px 0;
+}
 
 .result {
   background: #f8f6fb;
@@ -207,93 +206,27 @@ button {
   line-height: 1.6;
 }
 
-.save-btn {
+button {
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.reset-btn {
   width: 100%;
-  padding: 15px;
-  background: #66528e;
+  padding: 14px;
+  background: #8066a8;
   color: white;
   font-size: 16px;
-  margin-top: 5px;
 }
 
-.save-btn:hover { background: #51406f; }
-
-.secondary-btn {
-  width: 100%;
-  padding: 12px;
-  background: #eee8f7;
-  color: #66528e;
-  font-size: 14px;
-  margin-top: 10px;
-}
-
-.secondary-btn:hover { background: #ddd3ee; }
-
-.danger-btn {
-  width: 100%;
-  padding: 12px;
-  background: #f8e5e8;
-  color: #b54e60;
-  font-size: 14px;
-  margin-top: 10px;
-}
+.reset-btn:hover { background: #66528e; }
 
 .note {
   font-size: 12px;
   color: #777;
   line-height: 1.6;
-}
-
-.status-message {
-  padding: 12px;
-  background: #f3eff9;
-  border-radius: 9px;
-  color: #66528e;
-  font-size: 13px;
-  margin-top: 12px;
-  line-height: 1.5;
-}
-
-.history-item {
-  background: #f8f6fb;
-  padding: 13px;
-  border-radius: 10px;
-  margin-top: 10px;
-}
-
-.history-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-}
-
-.history-top strong { font-size: 14px; }
-
-.history-info {
-  font-size: 13px;
-  color: #777;
-  margin-top: 7px;
-  line-height: 1.7;
-}
-
-.history-actions {
-  display: flex;
-  gap: 7px;
-  margin-top: 10px;
-}
-
-.history-actions button {
-  flex: 1;
-  padding: 10px;
-  font-size: 12px;
-  background: #eee8f7;
-  color: #66528e;
-}
-
-.history-actions .remove-history {
-  background: #f8e5e8;
-  color: #b54e60;
 }
 
 @media(max-width: 480px) {
@@ -307,10 +240,6 @@ button {
   }
 
   .delete-btn { width: 32px; }
-
-  .history-top {
-    align-items: flex-start;
-  }
 }
 </style>
 </head>
@@ -319,29 +248,11 @@ button {
 <div class="container">
 
 <header>
-  <h1>💰 Monthly Budget Tracker</h1>
-  <p>Plan, track and manage your money wisely.</p>
+  <h1>💰 Monthly Budget Calculator</h1>
+  <p>Plan your expenses. Manage your money wisely.</p>
 </header>
 
-<!-- MONTH SELECTION -->
-
-<div class="card">
-  <h2>📅 Budget Period</h2>
-
-  <label>Select Month</label>
-  <input type="month" id="month">
-
-  <p class="note">
-    Select a month to create a new budget or open a saved monthly record.
-  </p>
-
-  <div id="monthStatus" class="status-message">
-    New budget. Enter your monthly information.
-  </div>
-</div>
-
-<!-- INCOME -->
-
+<!-- MONTHLY INCOME -->
 <div class="card income">
   <h2>💵 Monthly Income</h2>
   <label>Total Allowance / Income (RM)</label>
@@ -350,12 +261,10 @@ button {
     min="0" step="0.01">
 </div>
 
-<!-- FIXED CATEGORIES -->
-
+<!-- FIXED MAIN CATEGORIES -->
 <div id="categories"></div>
 
-<!-- SUMMARY -->
-
+<!-- FINANCIAL SUMMARY -->
 <div class="card summary">
   <h2>📊 Financial Summary</h2>
 
@@ -386,93 +295,60 @@ button {
   </div>
 </div>
 
-<!-- ANALYSIS -->
-
+<!-- BUDGET ANALYSIS -->
 <div class="card">
   <h2>📋 Budget Analysis</h2>
   <div id="analysis">
     Enter your financial information to see your analysis.
   </div>
   <p class="note">
-    Actual percentages are calculated based on your monthly income.
-    Savings are counted as allocated money.
+    Actual percentages are calculated based on your total
+    monthly income. Savings are counted as allocated money.
   </p>
 </div>
 
-<!-- SAVE BUTTON -->
-
-<div class="card">
-  <h2>💾 Save Your Monthly Budget</h2>
-
-  <p class="note">
-    Save your current budget to access it again in the future.
-    Saving an existing month will update its previous record.
-  </p>
-
-  <button class="save-btn" onclick="saveBudget()">
-    💾 Save This Month
-  </button>
-
-  <button class="secondary-btn" onclick="exportBackup()">
-    Download Backup (JSON)
-  </button>
-
-  <button class="secondary-btn" onclick="document.getElementById('importFile').click()">
-    Import Backup
-  </button>
-
-  <input type="file" id="importFile"
-    accept=".json,application/json"
-    style="display:none">
-
-  <div id="saveMessage" class="status-message">
-    Your changes are not saved until you press Save.
-  </div>
-</div>
-
-<!-- PREVIOUS MONTHS -->
-
-<div class="card">
-  <h2>📚 Previous Monthly Records</h2>
-
-  <p class="note">
-    View, edit or delete your previously saved budgets.
-  </p>
-
-  <div id="historyList">
-    <p class="empty-message">No saved records yet.</p>
-  </div>
-</div>
-
-<button class="danger-btn" onclick="resetCurrentMonth()">
-  ↻ Clear Current Month
+<button class="reset-btn" onclick="resetCalculator()">
+  ↻ Reset Calculator
 </button>
 
 <p class="note" style="text-align:center">
-  Personal Monthly Financial Management Tracker
+  Personal Monthly Financial Management Calculator
 </p>
 
 </div>
 
 <script>
 
-// FIXED CATEGORIES
+// FIXED MAIN CATEGORIES
+// Names and percentages cannot be changed or deleted.
 
 const categories = [
-  { id: "housing", name: "🏠 Rent / Housing Installment", target: 30 },
-  { id: "food", name: "🛒 Groceries / Food", target: 25 },
-  { id: "utilities", name: "💡 Utilities (Bills)", target: 10 },
-  { id: "transport", name: "🚗 Transportation", target: 5 },
-  { id: "protection", name: "🛡️ Insurance / Protection", target: 5 },
-  { id: "loan", name: "💳 Loans / Debt Repayment", target: 15 },
-  { id: "savings", name: "🐷 Savings", target: 10 }
+  {
+    id: "housing",
+    name: "🏠 Rent / Housing Installment",
+    target: 30
+  },
+  {
+    id: "food",
+    name: "🛒 Groceries / Food",
+    target: 35
+  },
+  {
+    id: "transport",
+    name: "🚗 Transportation",
+    target: 5
+  },
+  {
+    id: "loan",
+    name: "💳 Loans / Debt Repayment",
+    target: 15
+  },
+  {
+    id: "savings",
+    name: "🐷 Savings",
+    target: 15
+  }
 ];
-
-const STORAGE_KEY = "monthlyBudgetTracker_v1";
-
-let records = {};
-let currentMonth = "";
-let dirty = false;
 
 function formatRM(value) {
   return "RM" + value.toLocaleString("en-MY", {
@@ -481,49 +357,7 @@ function formatRM(value) {
   });
 }
 
-function todayMonth() {
-  const now = new Date();
-  return now.getFullYear() + "-" +
-    String(now.getMonth() + 1).padStart(2, "0");
-}
-
-function escapeHTML(text) {
-  return String(text).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-// STORAGE
-
-function loadStorage() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    records = saved ? JSON.parse(saved) : {};
-
-    if (!records || typeof records !== "object" ||
-        Array.isArray(records)) records = {};
-
-  } catch (error) {
-    records = {};
-    alert("Saved data could not be read. Please check your browser storage.");
-  }
-}
-
-function persistStorage() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    return true;
-  } catch (error) {
-    alert("Unable to save. Your browser storage may be full or unavailable. Download a backup.");
-    return false;
-  }
-}
-
-// CREATE CATEGORY CARDS
+// CREATE ALL FIXED CATEGORIES
 
 const categoryArea = document.getElementById("categories");
 
@@ -531,6 +365,7 @@ categories.forEach(cat => {
 
   const card = document.createElement("div");
   card.className = "card category";
+  card.id = "card-" + cat.id;
 
   card.innerHTML = `
     <div class="category-heading">
@@ -539,10 +374,13 @@ categories.forEach(cat => {
     </div>
 
     <div id="${cat.id}-items">
-      <p class="empty-message">No expenses added yet.</p>
+      <p class="empty-message">
+        No expenses added yet.
+      </p>
     </div>
 
-    <button class="add-btn" onclick="addExpense('${cat.id}')">
+    <button class="add-btn"
+      onclick="addExpense('${cat.id}')">
       + Add Another Expense
     </button>
 
@@ -564,22 +402,26 @@ categories.forEach(cat => {
       </div>
 
       <div class="status" id="${cat.id}-status">
-        Enter your income first.
+        Enter your income to begin.
       </div>
     </div>
   `;
 
   categoryArea.appendChild(card);
+
 });
 
-// ADD EXPENSE
+// ADD CUSTOM EXPENSE UNDER A FIXED CATEGORY
 
-function addExpense(categoryId, title = "", amount = "") {
+function addExpense(categoryId) {
 
-  const list = document.getElementById(categoryId + "-items");
+  const list = document.getElementById(
+    categoryId + "-items"
+  );
 
-  const empty = list.querySelector(".empty-message");
-  if (empty) empty.remove();
+  // Remove empty message
+  const emptyMessage = list.querySelector(".empty-message");
+  if (emptyMessage) emptyMessage.remove();
 
   const row = document.createElement("div");
   row.className = "expense-item";
@@ -602,68 +444,54 @@ function addExpense(categoryId, title = "", amount = "") {
     </div>
 
     <button class="delete-btn"
-      onclick="deleteExpense(this)">×</button>
+      onclick="deleteExpense(this)"
+      title="Delete expense">
+      ×
+    </button>
   `;
-
-  const titleInput = row.querySelector(".expense-title");
-  const amountInput = row.querySelector(".expense-amount");
-
-  titleInput.value = title;
-  amountInput.value = amount;
-
-  titleInput.addEventListener("input", markChanged);
-  amountInput.addEventListener("input", markChanged);
 
   list.appendChild(row);
 
-  if (title === "" && amount === "") {
-    titleInput.focus();
-  }
+  row.querySelector(".expense-amount")
+    .addEventListener("input", calculate);
+
+  row.querySelector(".expense-title")
+    .addEventListener("input", calculate);
+
+  row.querySelector(".expense-amount").focus();
+
+  calculate();
 }
 
-// DELETE EXPENSE
+// DELETE INDIVIDUAL EXPENSE
 
 function deleteExpense(button) {
-  const row = button.closest(".expense-item");
-  const list = row.parentElement;
 
-  row.remove();
+  const list = button.closest(".expense-item").parentElement;
+  button.closest(".expense-item").remove();
 
   if (!list.querySelector(".expense-item")) {
     list.innerHTML = `
-      <p class="empty-message">No expenses added yet.</p>
+      <p class="empty-message">
+        No expenses added yet.
+      </p>
     `;
   }
 
-  markChanged();
-}
-
-// CHANGE TRACKING
-
-function markChanged() {
-  dirty = true;
   calculate();
-
-  document.getElementById("saveMessage").textContent =
-    "Unsaved changes. Remember to save your budget.";
-
-  document.getElementById("monthStatus").textContent =
-    "You are editing this month's budget.";
 }
 
-document.getElementById("income")
-  .addEventListener("input", markChanged);
+// CALCULATE ALL CATEGORIES
 
-// COLLECT CURRENT DATA
+function calculate() {
 
-function collectData() {
+  const income = Math.max(
+    0,
+    Number(document.getElementById("income").value) || 0
+  );
 
-  const data = {
-    income: Math.max(0,
-      Number(document.getElementById("income").value) || 0
-    ),
-    categories: {}
-  };
+  let total = 0;
+  let analysis = [];
 
   categories.forEach(cat => {
 
@@ -671,44 +499,18 @@ function collectData() {
       "#" + cat.id + "-items .expense-item"
     );
 
-    data.categories[cat.id] = [];
+    let subtotal = 0;
 
     rows.forEach(row => {
 
-      const title = row.querySelector(".expense-title").value.trim();
-      const amount = Math.max(0,
+      const amount = Math.max(
+        0,
         Number(row.querySelector(".expense-amount").value) || 0
       );
 
-      data.categories[cat.id].push({
-        title: title,
-        amount: amount
-      });
+      subtotal += amount;
 
     });
-
-  });
-
-  return data;
-}
-
-// CALCULATIONS
-
-function calculate() {
-
-  const data = collectData();
-  const income = data.income;
-
-  let total = 0;
-  let analysis = [];
-
-  categories.forEach(cat => {
-
-    const items = data.categories[cat.id] || [];
-
-    const subtotal = items.reduce(
-      (sum, item) => sum + item.amount, 0
-    );
 
     total += subtotal;
 
@@ -757,6 +559,8 @@ function calculate() {
 
   });
 
+  // OVERALL CALCULATIONS
+
   const balance = income - total;
 
   const usedPercent = income > 0
@@ -782,10 +586,14 @@ function calculate() {
   document.getElementById("balance").textContent =
     formatRM(balance);
 
-  const balanceStatus = document.getElementById("balanceStatus");
+  // REMAINING BALANCE STATUS
+
+  const balanceStatus =
+    document.getElementById("balanceStatus");
 
   if (income === 0) {
-    balanceStatus.textContent = "Enter your monthly income.";
+    balanceStatus.textContent =
+      "Enter your monthly income.";
   } else if (balance < 0) {
     balanceStatus.textContent =
       "⚠️ You exceeded your income by " +
@@ -798,7 +606,10 @@ function calculate() {
       "✓ You still have money remaining!";
   }
 
-  const analysisElement = document.getElementById("analysis");
+  // BUDGET ANALYSIS
+
+  const analysisElement =
+    document.getElementById("analysis");
 
   if (income === 0) {
     analysisElement.textContent =
@@ -829,7 +640,7 @@ function calculate() {
 
     <div class="analysis-item">
       📌 Categories exceeding their budget:
-      <strong>${exceeded.length} out of 7</strong>
+      <strong>${exceeded.length} out of ${categories.length}</strong>
     </div>
 
     <div class="analysis-item">
@@ -840,320 +651,38 @@ function calculate() {
       }
     </div>
   `;
+
 }
 
-// SAVE CURRENT MONTH
+// INCOME LISTENER
 
-function saveBudget() {
+document.getElementById("income")
+  .addEventListener("input", calculate);
 
-  const month = document.getElementById("month").value;
+// RESET EVERYTHING
 
-  if (!month) {
-    alert("Please select a month first.");
-    return;
-  }
+function resetCalculator() {
 
-  const data = collectData();
-
-  if (records[month] &&
-      !confirm("A record already exists for this month. Do you want to update it?")) {
-    return;
-  }
-
-  records[month] = {
-    ...data,
-    savedAt: new Date().toISOString()
-  };
-
-  if (!persistStorage()) return;
-
-  currentMonth = month;
-  dirty = false;
-
-  document.getElementById("saveMessage").textContent =
-    "✓ Successfully saved " + month + "!";
-
-  document.getElementById("monthStatus").textContent =
-    "Saved record. You can reopen and edit this month anytime.";
-
-  renderHistory();
-}
-
-// LOAD A MONTH
-
-function loadMonth(month) {
-
-  if (!month) return;
-
-  if (dirty && !confirm(
-    "You have unsaved changes. Loading another month will discard them. Continue?"
-  )) {
-    document.getElementById("month").value = currentMonth;
-    return;
-  }
-
-  currentMonth = month;
-
-  const record = records[month];
-
-  document.getElementById("income").value =
-    record ? record.income : "";
-
-  categories.forEach(cat => {
-
-    const list = document.getElementById(cat.id + "-items");
-
-    list.innerHTML = "";
-
-    const items = record && record.categories
-      ? record.categories[cat.id] || []
-      : [];
-
-    if (items.length === 0) {
-      list.innerHTML = `
-        <p class="empty-message">No expenses added yet.</p>
-      `;
-    } else {
-      items.forEach(item => {
-        addExpense(cat.id, item.title, item.amount);
-      });
-    }
-
-  });
-
-  dirty = false;
-  calculate();
-
-  document.getElementById("saveMessage").textContent =
-    record ? "This record is loaded. Save again after editing."
-           : "New month. Start adding your expenses.";
-
-  document.getElementById("monthStatus").textContent =
-    record ? "📚 Previous record loaded: " + month
-           : "New budget for " + month + ".";
-}
-
-// MONTH SELECTOR
-
-document.getElementById("month").addEventListener(
-  "change", function() {
-    loadMonth(this.value);
-  }
-);
-
-// HISTORY DISPLAY
-
-function renderHistory() {
-
-  const historyList = document.getElementById("historyList");
-
-  const months = Object.keys(records).sort().reverse();
-
-  if (months.length === 0) {
-    historyList.innerHTML =
-      '<p class="empty-message">No saved records yet.</p>';
-    return;
-  }
-
-  historyList.innerHTML = "";
-
-  months.forEach(month => {
-
-    const record = records[month];
-    const total = Object.values(record.categories || {})
-      .flat()
-      .reduce((sum, item) =>
-        sum + (Number(item.amount) || 0), 0);
-
-    const balance = record.income - total;
-
-    const date = new Date(month + "-01T12:00:00");
-    const monthName = date.toLocaleDateString("en-MY", {
-      month: "long",
-      year: "numeric"
-    });
-
-    const item = document.createElement("div");
-    item.className = "history-item";
-
-    const top = document.createElement("div");
-    top.className = "history-top";
-
-    const name = document.createElement("strong");
-    name.textContent = "📅 " + monthName;
-
-    const amount = document.createElement("strong");
-    amount.textContent = formatRM(balance);
-
-    top.append(name, amount);
-
-    const info = document.createElement("div");
-    info.className = "history-info";
-    info.textContent =
-      "Income: " + formatRM(record.income) +
-      " | Expenses & Savings: " + formatRM(total) +
-      " | Remaining: " + formatRM(balance);
-
-    const actions = document.createElement("div");
-    actions.className = "history-actions";
-
-    const edit = document.createElement("button");
-    edit.textContent = "✏️ View / Edit";
-    edit.onclick = () => {
-      document.getElementById("month").value = month;
-      loadMonth(month);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    const remove = document.createElement("button");
-    remove.textContent = "🗑 Delete";
-    remove.className = "remove-history";
-
-    remove.onclick = () => {
-      if (!confirm("Delete the saved record for " + monthName + "?")) {
-        return;
-      }
-
-      delete records[month];
-
-      if (!persistStorage()) return;
-
-      if (currentMonth === month) {
-        currentMonth = "";
-        document.getElementById("month").value = todayMonth();
-        loadMonth(todayMonth());
-      }
-
-      renderHistory();
-    };
-
-    actions.append(edit, remove);
-
-    item.append(top, info, actions);
-    historyList.appendChild(item);
-
-  });
-}
-
-// CLEAR CURRENT MONTH
-
-function resetCurrentMonth() {
-
-  if (!confirm("Clear all income and expenses for the current month?")) {
+  if (!confirm("Are you sure you want to clear all income and expenses?")) {
     return;
   }
 
   document.getElementById("income").value = "";
 
   categories.forEach(cat => {
-    document.getElementById(cat.id + "-items").innerHTML =
-      '<p class="empty-message">No expenses added yet.</p>';
+    document.getElementById(cat.id + "-items").innerHTML = `
+      <p class="empty-message">
+        No expenses added yet.
+      </p>
+    `;
   });
 
-  markChanged();
-
-  document.getElementById("saveMessage").textContent =
-    "Current month cleared. Save to update its record.";
+  calculate();
 }
 
-// EXPORT BACKUP
+// INITIAL CALCULATION
 
-function exportBackup() {
-
-  const blob = new Blob(
-    [JSON.stringify(records, null, 2)],
-    { type: "application/json" }
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "monthly-budget-backup.json";
-  link.click();
-
-  URL.revokeObjectURL(url);
-}
-
-// IMPORT BACKUP
-
-document.getElementById("importFile").addEventListener(
-  "change", async function(event) {
-
-    const file = event.target.files[0];
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const imported = JSON.parse(text);
-
-      if (!imported || typeof imported !== "object" ||
-          Array.isArray(imported)) {
-        throw new Error("Invalid backup");
-      }
-
-      for (const [month, record] of Object.entries(imported)) {
-        if (!/^\d{4}-\d{2}$/.test(month) ||
-            !record || typeof record !== "object" ||
-            !record.categories ||
-            typeof record.categories !== "object" ||
-            !Number.isFinite(Number(record.income)) ||
-            !categories.every(cat =>
-              Array.isArray(record.categories[cat.id])
-            )) {
-          throw new Error("Invalid backup format");
-        }
-
-        for (const cat of categories) {
-          for (const expense of record.categories[cat.id]) {
-            if (!expense ||
-                typeof expense.title !== "string" ||
-                !Number.isFinite(Number(expense.amount)) ||
-                Number(expense.amount) < 0) {
-              throw new Error("Invalid expense data");
-            }
-          }
-        }
-      }
-
-      if (!confirm(
-        "Import " + Object.keys(imported).length +
-        " monthly records? Existing months with matching dates will be replaced."
-      )) {
-        event.target.value = "";
-        return;
-      }
-
-      records = { ...records, ...imported };
-
-      if (!persistStorage()) return;
-
-      renderHistory();
-
-      document.getElementById("saveMessage").textContent =
-        "✓ Backup imported successfully!";
-
-      alert("Your monthly records have been imported.");
-
-    } catch (error) {
-      alert("Unable to import this backup. Please select a valid budget backup file.");
-    }
-
-    event.target.value = "";
-  }
-);
-
-// INITIALISE
-
-loadStorage();
-
-const initialMonth = todayMonth();
-
-document.getElementById("month").value = initialMonth;
-
-loadMonth(initialMonth);
-
-renderHistory();
+calculate();
 
 </script>
 </body>

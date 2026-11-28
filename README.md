@@ -381,7 +381,7 @@ button {
   margin-top: 10px;
   font-weight: bold;
   font-size: 15px;
-  white-space: nowrap;
+  max-width: 85vw;
   box-shadow: 0 4px 14px #00000026;
 }
 
@@ -544,6 +544,14 @@ const categories = [
     target: 15
   }
 ];
+
+// One rule for "over budget", used everywhere.
+// Compared in sen so RM350.00 of a RM350.00 limit is NOT over.
+// Saving more than the savings target is never "over budget".
+function isOverBudget(cat, subtotal, income) {
+  if (cat.id === "savings") return false;
+  return Math.round(subtotal * 100) > Math.round(income * cat.target);
+}
 
 function formatRM(value) {
   return "RM" + value.toLocaleString("en-MY", {
@@ -734,12 +742,18 @@ function calculate() {
       Math.min(actualPercent / cat.target * 100, 100) + "%";
 
     let status;
+    const subtotalSen = Math.round(subtotal * 100);
+    const targetSen = Math.round(income * cat.target);
+    const over = income > 0 && isOverBudget(cat, subtotal, income);
 
     if (income === 0) {
       status = "Enter your income first.";
-    } else if (subtotal > targetAmount) {
+    } else if (over) {
       status = "⚠️ Over budget by " + formatRM(difference);
-    } else if (subtotal < targetAmount) {
+    } else if (subtotalSen > targetSen) {
+      status = "🎉 Saved " + formatRM(difference) +
+        " more than your target!";
+    } else if (subtotalSen < targetSen) {
       status = "✓ Remaining allocation: " +
         formatRM(Math.abs(difference));
     } else {
@@ -751,6 +765,7 @@ function calculate() {
 
     analysis.push({
       name: cat.name,
+      over: over,
       actual: actualPercent,
       target: cat.target,
       subtotal: subtotal
@@ -807,19 +822,27 @@ function calculate() {
 
   // CELEBRATION CHECK
 
-  const allWithin = analysis.every(
-    item => Math.round(item.subtotal * 100) <=
-            Math.round(income * item.target)
-  );
+  const overNames = analysis
+    .filter(item => item.over)
+    .map(item => item.name);
 
   // "within", "over", or "none" (nothing to judge yet)
   let budgetState = "none";
+  let overReason = "";
 
   if (income > 0 && total > 0) {
-    budgetState = balance >= 0 && allWithin ? "within" : "over";
+    if (balance < 0) {
+      budgetState = "over";
+      overReason = "⚠️ Over your income by " + formatRM(Math.abs(balance));
+    } else if (overNames.length > 0) {
+      budgetState = "over";
+      overReason = "⚠️ Over budget: " + overNames.join(", ");
+    } else {
+      budgetState = "within";
+    }
   }
 
-  scheduleCelebration(budgetState);
+  scheduleCelebration(budgetState, overReason);
 
   saveCurrentMonth();
 
@@ -838,10 +861,9 @@ function calculate() {
     (a, b) => b.actual - a.actual
   )[0];
 
-  const exceeded = analysis.filter(
-    item => Math.round(item.subtotal * 100) >
-            Math.round(income * item.target)
-  );
+  const exceeded = analysis.filter(item => item.over);
+  const spendingCount =
+    categories.filter(cat => cat.id !== "savings").length;
 
   analysisElement.innerHTML = `
     <div class="analysis-item">
@@ -858,7 +880,7 @@ function calculate() {
 
     <div class="analysis-item">
       📌 Categories exceeding their budget:
-      <strong>${exceeded.length} out of ${categories.length}</strong>
+      <strong>${exceeded.length} out of ${spendingCount}</strong>
     </div>
 
     <div class="analysis-item">
@@ -924,7 +946,7 @@ function amountChanged() {
 // After you stop typing an amount, show the right sticker:
 // within budget → confetti + sticker, over → over sticker.
 // Editing a title or opening a saved month shows nothing.
-function scheduleCelebration(state) {
+function scheduleCelebration(state, overReason) {
   if (skipCelebration) {
     skipCelebration = false;
     wantSticker = false;
@@ -938,7 +960,7 @@ function scheduleCelebration(state) {
   clearTimeout(celebrationTimer);
   celebrationTimer = setTimeout(() => {
     if (state === "within") celebrate();
-    if (state === "over") showSticker("over");
+    if (state === "over") showSticker("over", overReason);
   }, 900);
 }
 
@@ -947,7 +969,7 @@ function celebrate() {
   showSticker("within");
 }
 
-function showSticker(type) {
+function showSticker(type, customMessage) {
   const pop = document.getElementById("stickerPop");
   const art = document.getElementById("stickerPopArt");
   const sticker = STICKERS[type];
@@ -956,7 +978,8 @@ function showSticker(type) {
     ? `<img src="${sticker.file}" alt="My sticker">`
     : `<div class="default-sticker">${sticker.emoji}</div>`;
 
-  document.getElementById("stickerMsg").textContent = sticker.message;
+  document.getElementById("stickerMsg").textContent =
+    customMessage || sticker.message;
 
   clearTimeout(stickerTimer);
   pop.classList.remove("show", "over");
@@ -1186,8 +1209,7 @@ function summarizeMonth(data) {
 
     total += subtotal;
 
-    if (income > 0 &&
-        Math.round(subtotal * 100) > Math.round(income * cat.target)) {
+    if (income > 0 && isOverBudget(cat, subtotal, income)) {
       overCount++;
     }
   });
